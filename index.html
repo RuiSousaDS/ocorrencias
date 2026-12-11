@@ -146,6 +146,27 @@
   .popup-oc b{display:block;margin-bottom:2px}
   .popup-oc button{margin-top:6px;border:0;background:var(--azul);color:#fff;border-radius:6px;padding:5px 10px}
 
+  .simnao{display:flex;gap:8px;margin-bottom:10px}
+  .simnao label{flex:1}
+  .simnao input{position:absolute;opacity:0;pointer-events:none}
+  .simnao span{display:block;text-align:center;padding:10px;border-radius:8px;border:2px solid var(--azul);color:var(--azul);font-weight:700;cursor:pointer}
+  .simnao input:checked+span{background:var(--azul);color:#fff}
+  .int-bloco{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fafbfc}
+  .int-bloco h3{margin:0 0 8px;font-size:.95rem}
+  .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .foto{position:relative;display:block;border:2px dashed #b8c0cc;border-radius:8px;min-height:96px;cursor:pointer;overflow:hidden;background:#fff}
+  .foto input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .foto .foto-txt{display:flex;align-items:center;justify-content:center;text-align:center;min-height:96px;padding:6px;font-size:.82rem;font-weight:600;color:var(--cinza)}
+  .foto img{display:block;width:100%;height:110px;object-fit:cover}
+  .foto.ok{border-style:solid;border-color:var(--normal)}
+  .check{display:flex;gap:10px;align-items:flex-start;background:#fff4e5;border:1px solid #f3c27a;border-radius:10px;padding:10px 12px;margin:0 0 14px;cursor:pointer}
+  .check input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
+  .check small{color:var(--cinza)}
+  .int-ver{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .int-ver .fotos img{width:100%;height:140px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--linha)}
+  .restrito{color:#8a5a00;font-size:.88rem}
+  .lightbox{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:10px}
+  .lightbox img{max-width:100%;max-height:100%;object-fit:contain}
   .so-movel{}
   @media (min-width:900px){
     .so-movel{display:none}
@@ -216,6 +237,7 @@
     <div class="utilizador">
       <span id="eu-num"></span>
       <span id="eu-admin" class="selo" hidden>Admin</span>
+      <button class="btn-topo" id="b-admin" type="button" hidden>Administração</button>
       <button class="btn-topo" id="b-sair" type="button">Sair</button>
     </div>
   </header>
@@ -334,17 +356,65 @@
 
 <!-- ======================= RESOLVER ======================= -->
 <div class="modal" id="m-resolver" hidden style="z-index:2600">
-  <div class="modal-caixa" style="max-width:480px;height:auto;margin:16px;border-radius:14px">
+  <div class="modal-caixa">
+    <div class="modal-topo">
+      <h2>Marcar como resolvida</h2>
+      <button class="fechar" type="button" id="res-fechar" aria-label="Fechar">×</button>
+    </div>
     <div class="modal-corpo">
-      <h2 style="margin:0 0 4px;font-size:1.1rem">Marcar como resolvida</h2>
-      <p class="dica" id="res-texto" style="margin-bottom:12px"></p>
+      <p class="dica" id="res-texto" style="margin-top:0"></p>
       <label class="campo">Conclusão — como terminou a ocorrência
         <textarea id="res-conclusao" rows="4" maxlength="1000" placeholder="Ex.: Suspeito identificado e notificado; situação normalizada."></textarea>
       </label>
-      <p class="aviso-dados">Não escrever nomes nem dados pessoais.</p>
+      <p class="aviso-dados">Dados pessoais apenas na secção Intervenientes.</p>
+
+      <fieldset class="grupo">
+        <legend>Intervenientes</legend>
+        <div class="simnao">
+          <label><input type="radio" name="res-int" value="nao" checked><span>Não</span></label>
+          <label><input type="radio" name="res-int" value="sim"><span>Sim</span></label>
+        </div>
+        <div id="res-int-bloco" hidden>
+          <label class="campo">Quantos intervenientes?
+            <select id="res-int-n"></select>
+          </label>
+          <div id="res-int-lista"></div>
+          <p class="dica">Toque em cada quadrado para fotografar o documento. Estes dados só são visíveis para o Comando, o Administrador, quem fecha a ocorrência e o utilizador indicado abaixo.</p>
+        </div>
+      </fieldset>
+
+      <label class="campo">Dar acesso aos intervenientes a outro utilizador (opcional)
+        <input id="res-acesso" inputmode="numeric" placeholder="Número mecanográfico">
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="res-enviar">
+        <span><b>Enviar ao escalão superior</b><br>
+        <small>Ao fechar, é enviado automaticamente um email com os dados da ocorrência, a conclusão e os intervenientes.</small></span>
+      </label>
+
       <div class="acoes">
         <button class="btn sec" type="button" id="res-cancelar">Cancelar</button>
         <button class="btn verde" type="button" id="res-ok">Marcar como resolvida</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ADMINISTRAÇÃO ======================= -->
+<div class="modal" id="m-admin" hidden>
+  <div class="modal-caixa" style="max-width:520px">
+    <div class="modal-topo">
+      <h2>Administração</h2>
+      <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-corpo">
+      <label class="campo">Email do escalão superior (destino do envio)
+        <input id="adm-email" type="email" autocomplete="off">
+      </label>
+      <p class="dica">Só o Administrador vê e altera este endereço. Os perfis (Utilizador, Comando, Administrador) definem-se na folha, separador Autorizados.</p>
+      <div class="acoes">
+        <button class="btn" type="button" id="adm-guardar">Guardar</button>
       </div>
     </div>
   </div>
@@ -459,6 +529,20 @@ function bip(vezes) {
 document.addEventListener('pointerdown', desbloquearAudio);
 document.addEventListener('keydown', desbloquearAudio);
 
+/* ---------- sessão: termina após 1 hora sem utilização ---------- */
+const INATIVIDADE_MS = 60 * 60 * 1000;
+let ultimaAtividade = Date.now();
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev =>
+  document.addEventListener(ev, () => { ultimaAtividade = Date.now(); }, { passive: true }));
+function inativo() {
+  if (TOKEN && Date.now() - ultimaAtividade > INATIVIDADE_MS) {
+    chamar('sair').catch(() => {});
+    terminarSessao('Sessão terminada após 1 hora sem utilização. Entre novamente.');
+    return true;
+  }
+  return false;
+}
+
 /* ---------- entrar ---------- */
 function mostrarForm(id) {
   ['#f-entrar', '#f-codigo1', '#f-codigo2'].forEach(f => $(f).hidden = (f !== id));
@@ -509,7 +593,8 @@ $('#f-codigo2').onsubmit = async e => {
 
 async function iniciarSessao(r) {
   TOKEN = r.token; guardar('oc_token', TOKEN);
-  EU = { numero: r.numero, admin: r.admin };
+  ultimaAtividade = Date.now();
+  EU = { numero: r.numero, admin: r.admin, comando: r.comando, perfil: r.perfil };
   await entrarApp();
 }
 
@@ -519,7 +604,9 @@ async function entrarApp() {
   $('#ecra-login').hidden = true;
   $('#ecra-app').hidden = false;
   $('#eu-num').textContent = 'nº ' + EU.numero;
-  $('#eu-admin').hidden = !EU.admin;
+  $('#eu-admin').textContent = EU.perfil || 'Admin';
+  $('#eu-admin').hidden = !(EU.admin || EU.comando);
+  $('#b-admin').hidden = !EU.admin;
   iniciarMapa();
   setTimeout(() => mapa && mapa.invalidateSize(), 60);
   clearInterval(temporizador);
@@ -542,8 +629,8 @@ $('#b-sair').onclick = async () => {
 };
 
 /* ---------- dados ---------- */
-async function carregar(alertar) {
-  const r = await chamar('listar');
+async function carregar(alertar, bg) {
+  const r = await chamar('listar', bg ? { __bg: 1 } : {});
   VERSAO = r.versao; EU = r.eu;
   const novas = [];
   if (alertar && CONHECIDAS) {
@@ -556,10 +643,10 @@ async function carregar(alertar) {
 }
 
 async function verificar() {
-  if (!TOKEN) return;
+  if (!TOKEN || inativo()) return;
   try {
-    const r = await chamar('estado');
-    if (r.versao !== VERSAO) await carregar(true);
+    const r = await chamar('estado', { __bg: 1 });
+    if (r.versao !== VERSAO) await carregar(true, true);
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
@@ -693,7 +780,7 @@ function verNoMapa(o) {
 
 /* ---------- detalhe ---------- */
 function encontrar(id) { return DADOS.ativas.concat(DADOS.resolvidas).find(o => o.id === id); }
-function podeGerir(o) { return EU && (EU.admin || o.criadoPor === EU.numero); }
+function podeGerir(o) { return !!o.podeGerir; }
 function fecharModais() { $$('.modal').forEach(m => m.hidden = true); if (mapaDet) { mapaDet.remove(); mapaDet = null; } }
 $$('[data-fechar]').forEach(b => b.onclick = fecharModais);
 
@@ -716,6 +803,11 @@ function abrirDetalhe(id) {
     o.alteradoPor ? ['Última edição', `nº ${o.alteradoPor} · ${fmtData(o.alteradoEm)}`] : null,
     res ? ['Resolvida por', `nº ${o.resolvidoPor} · ${fmtData(o.resolvidoEm)}`] : null,
     res ? ['Conclusão', o.conclusao || '—'] : null,
+    res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
+      ? el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')')
+      : el('span', { class: 'restrito' }, o.nInt + ' registado(s) — acesso restrito'))] : null,
+    res && o.podeVerInt && o.acesso ? ['Acesso adicional', 'nº ' + o.acesso] : null,
+    res ? ['Escalão superior', o.enviado ? 'Enviada em ' + fmtData(o.enviado) + o.enviado.slice(16).replace(/^:\d\d/, '') : 'Não enviada'] : null,
     ['Referência', o.id]
   ].filter(Boolean);
   const dl = el('dl', { class: 'det-campos' });
@@ -727,7 +819,11 @@ function abrirDetalhe(id) {
     gestao.append(el('button', { class: 'btn verde', type: 'button', onclick: () => resolver(o) }, 'Marcar como resolvida'));
   }
   if (res && podeGerir(o)) gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => acao('reabrir', o) }, 'Reabrir'));
-  if ((!res && podeGerir(o)) || (res && EU.admin)) {
+  if (o.podeEnviar) {
+    gestao.append(el('button', { class: 'btn', type: 'button', onclick: () => enviarEscalao(o) },
+      o.enviado ? 'Reenviar ao escalão superior' : 'Enviar ao escalão superior'));
+  }
+  if (o.podeApagar) {
     gestao.append(el('button', { class: 'btn vermelho', type: 'button', onclick: () => acao('apagar', o) }, 'Apagar'));
   }
 
@@ -738,6 +834,7 @@ function abrirDetalhe(id) {
       el('a', { class: 'btn contorno', target: '_blank', rel: 'noopener',
         href: 'https:' + '//waze.com/ul?ll=' + encodeURIComponent(dest) + '&navigate=yes' }, 'Direções (Waze)')),
     dl,
+    el('div', { id: 'det-int' }),
     el('div', { class: 'mapa-det', id: 'mapa-det' }),
     el('div', { class: 'acoes', style: 'justify-content:flex-start;margin-bottom:12px' },
       el('button', { class: 'btn sec', type: 'button', onclick: () => copiar(`${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}`) }, 'Copiar coordenadas'),
@@ -767,30 +864,176 @@ function copiarAntigo(t, fim) {
   ta.remove();
 }
 
+let intEstado = [];
+function lerFoto(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Não foi possível ler a fotografia.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de fotografia não suportado.'));
+      img.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function blocoFoto(i, lado, rotulo) {
+  const atual = intEstado[i][lado];
+  const img = el('img', { alt: rotulo, hidden: !atual });
+  if (atual) img.src = atual;
+  const caixa = el('label', { class: 'foto' + (atual ? ' ok' : '') },
+    el('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        txt.textContent = 'A processar…';
+        const d = await lerFoto(f);
+        intEstado[i][lado] = d;
+        img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
+      } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
+    } }),
+    img);
+  const txt = el('span', { class: 'foto-txt', hidden: !!atual }, rotulo);
+  caixa.append(txt);
+  return caixa;
+}
+
+function desenharIntervenientes() {
+  const n = Number($('#res-int-n').value) || 1;
+  while (intEstado.length < n) intEstado.push({ frente: '', verso: '', morada: '', telefone: '' });
+  const lista = $('#res-int-lista');
+  lista.replaceChildren();
+  for (let i = 0; i < n; i++) {
+    lista.append(el('div', { class: 'int-bloco' },
+      el('h3', null, 'Interveniente ' + (i + 1)),
+      el('div', { class: 'fotos' },
+        blocoFoto(i, 'frente', 'Documento — frente (tocar para fotografar)'),
+        blocoFoto(i, 'verso', 'Documento — verso (tocar para fotografar)')),
+      el('label', { class: 'campo' }, 'Morada',
+        el('input', { value: intEstado[i].morada, maxlength: 300, oninput: e => { intEstado[i].morada = e.target.value; } })),
+      el('label', { class: 'campo' }, 'Contacto telefónico',
+        el('input', { type: 'tel', inputmode: 'tel', value: intEstado[i].telefone, maxlength: 40, oninput: e => { intEstado[i].telefone = e.target.value; } }))
+    ));
+  }
+}
+
 function resolver(o) {
-  $('#res-texto').textContent = o.tipo + ' — ' + o.id;
+  intEstado = [];
+  $('#res-texto').textContent = o.tipo + ' — ' + o.id + ' (' + o.situacao + ')';
   $('#res-conclusao').value = '';
+  $('#res-acesso').value = '';
+  $('#res-enviar').checked = false;
+  $$('input[name=res-int]').forEach(r => r.checked = r.value === 'nao');
+  $('#res-int-bloco').hidden = true;
+  const sel = $('#res-int-n');
+  sel.replaceChildren(...Array.from({ length: 10 }, (_, k) => el('option', { value: k + 1 }, String(k + 1))));
+  sel.onchange = desenharIntervenientes;
+  $$('input[name=res-int]').forEach(r => r.onchange = () => {
+    const sim = $('input[name=res-int]:checked').value === 'sim';
+    $('#res-int-bloco').hidden = !sim;
+    if (sim) desenharIntervenientes();
+  });
   $('#m-resolver').hidden = false;
+  $('#m-resolver .modal-caixa').scrollTop = 0;
   setTimeout(() => $('#res-conclusao').focus(), 50);
-  $('#res-cancelar').onclick = () => { $('#m-resolver').hidden = true; };
+  const fechar = () => { $('#m-resolver').hidden = true; intEstado = []; };
+  $('#res-cancelar').onclick = fechar;
+  $('#res-fechar').onclick = fechar;
   $('#res-ok').onclick = async () => {
     const conclusao = $('#res-conclusao').value.trim();
     if (conclusao.length < 3) return toast('Escreva uma breve descrição de como terminou a ocorrência.', true);
+    const sim = $('input[name=res-int]:checked').value === 'sim';
+    const n = sim ? Number($('#res-int-n').value) : 0;
+    const ints = intEstado.slice(0, n).map(x => ({ frente: x.frente, verso: x.verso, morada: x.morada.trim(), telefone: x.telefone.trim() }));
+    for (let i = 0; i < ints.length; i++) {
+      const x = ints[i];
+      if (!x.frente || !x.verso) return toast('Interveniente ' + (i + 1) + ': fotografe a frente e o verso do documento.', true);
+      if (!x.morada) return toast('Interveniente ' + (i + 1) + ': indique a morada.', true);
+      if (!x.telefone) return toast('Interveniente ' + (i + 1) + ': indique o contacto telefónico.', true);
+    }
+    const enviar = $('#res-enviar').checked;
     const b = $('#res-ok'); b.disabled = true; ocupado(true);
     try {
-      await chamar('resolver', { id: o.id, conclusao: conclusao });
-      fecharModais();
+      const r = await chamar('resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
+        acesso: $('#res-acesso').value.trim(), enviar });
+      fecharModais(); intEstado = [];
       await carregar(false);
-      toast('Ocorrência marcada como resolvida.');
+      if (enviar && r.envio && !r.envio.ok) toast('Ocorrência resolvida, mas o envio falhou: ' + r.envio.erro + ' Pode reenviar na ocorrência.', true);
+      else toast(enviar ? 'Ocorrência resolvida e enviada ao escalão superior.' : 'Ocorrência marcada como resolvida.');
     } catch (e) { toast(e.message, true); }
     b.disabled = false; ocupado(false);
   };
 }
 
+async function verIntervenientes(o) {
+  const caixa = $('#det-int');
+  caixa.replaceChildren(el('p', { class: 'dica' }, 'A carregar os dados dos intervenientes…'));
+  const b = $('#b-ver-int'); if (b) b.disabled = true;
+  try {
+    const r = await chamar('intervenientes', { id: o.id });
+    caixa.replaceChildren(...r.intervenientes.map(x => el('div', { class: 'int-ver' },
+      el('b', null, 'Interveniente ' + x.n),
+      el('div', { class: 'fotos', style: 'margin-top:6px' },
+        x.frente ? el('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : el('span', { class: 'dica' }, 'Sem foto'),
+        x.verso ? el('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : el('span', { class: 'dica' }, 'Sem foto')),
+      el('div', null, el('b', null, 'Morada: '), x.morada),
+      el('div', null, el('b', null, 'Telefone: '), el('a', { href: 'tel:' + x.telefone.replace(/[^\d+]/g, '') }, x.telefone)))));
+  } catch (e) { caixa.replaceChildren(); toast(e.message, true); }
+  if (b) b.disabled = false;
+}
+
+function ampliar(src) {
+  const lb = el('div', { class: 'lightbox', onclick: () => lb.remove() }, el('img', { src: src, alt: 'Documento' }));
+  document.body.append(lb);
+}
+
+async function enviarEscalao(o) {
+  const txt = (o.enviado ? 'Esta ocorrência já foi enviada (' + fmtData(o.enviado) + '). Enviar novamente' : 'Enviar') +
+    ' ao escalão superior por email, com a conclusão e os dados dos intervenientes?';
+  if (!(await confirmar(txt, 'Enviar', false))) return;
+  ocupado(true);
+  try {
+    await chamar('enviar', { id: o.id });
+    fecharModais();
+    await carregar(false);
+    toast('Enviada ao escalão superior.');
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+}
+
+/* ---------- administração ---------- */
+$('#b-admin').onclick = async () => {
+  ocupado(true);
+  try {
+    const r = await chamar('adminLer');
+    $('#adm-email').value = r.emailDestino || '';
+    $('#m-admin').hidden = false;
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+};
+$('#adm-guardar').onclick = async () => {
+  ocupado(true);
+  try {
+    const r = await chamar('adminGuardar', { emailDestino: $('#adm-email').value });
+    $('#adm-email').value = r.emailDestino;
+    fecharModais();
+    toast('Email do escalão superior guardado.');
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+};
+
 async function acao(tipo, o) {
   const textos = {
     resolver: [`Marcar "${o.tipo}" como resolvida? Passa para a secção Ocorrências resolvidas.`, 'Marcar como resolvida', false],
-    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas.`, 'Reabrir', false],
+    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas.` + (o.nInt ? ' Os dados dos intervenientes registados no fecho serão apagados.' : ''), 'Reabrir', false],
     apagar: [`Apagar definitivamente "${o.tipo}" (${o.id})? Esta ação não pode ser desfeita.`, 'Apagar', true]
   }[tipo];
   if (!(await confirmar(...textos))) return;
