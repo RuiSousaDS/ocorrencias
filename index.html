@@ -153,6 +153,13 @@
   .simnao input:checked+span{background:var(--azul);color:#fff}
   .int-bloco{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fafbfc}
   .int-bloco h3{margin:0 0 8px;font-size:.95rem}
+  .qualidade{display:flex;gap:6px;margin-bottom:10px}
+  .qualidade label{flex:1}
+  .qualidade input{position:absolute;opacity:0;pointer-events:none}
+  .qualidade span{display:block;text-align:center;padding:8px 2px;border-radius:8px;border:2px solid #7a8496;color:#3b4456;font-weight:700;font-size:.82rem;cursor:pointer;background:#fff}
+  .qualidade input:checked+span{background:#3b4456;border-color:#3b4456;color:#fff}
+  .qualidade input:focus-visible+span{outline:2px solid var(--azul2);outline-offset:2px}
+  .qual-selo{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#3b4456;color:#fff;font-size:.75rem;font-weight:700}
   .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .foto{position:relative;display:block;border:2px dashed #b8c0cc;border-radius:8px;min-height:96px;cursor:pointer;overflow:hidden;background:#fff}
   .foto input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
@@ -908,12 +915,17 @@ function blocoFoto(i, lado, rotulo) {
 
 function desenharIntervenientes() {
   const n = Number($('#res-int-n').value) || 1;
-  while (intEstado.length < n) intEstado.push({ frente: '', verso: '', morada: '', telefone: '' });
+  while (intEstado.length < n) intEstado.push({ qualidade: '', frente: '', verso: '', morada: '', telefone: '' });
   const lista = $('#res-int-lista');
   lista.replaceChildren();
   for (let i = 0; i < n; i++) {
     lista.append(el('div', { class: 'int-bloco' },
       el('h3', null, 'Interveniente ' + (i + 1)),
+      el('div', { class: 'qualidade', role: 'radiogroup', 'aria-label': 'Qualidade do interveniente ' + (i + 1) },
+        ...['Denunciante', 'Testemunha', 'Suspeito'].map(q => el('label', null,
+          el('input', { type: 'radio', name: 'qual-' + i, value: q, checked: intEstado[i].qualidade === q,
+            onchange: () => { intEstado[i].qualidade = q; } }),
+          el('span', null, q)))),
       el('div', { class: 'fotos' },
         blocoFoto(i, 'frente', 'Documento — frente (tocar para fotografar)'),
         blocoFoto(i, 'verso', 'Documento — verso (tocar para fotografar)')),
@@ -952,9 +964,10 @@ function resolver(o) {
     if (conclusao.length < 3) return toast('Escreva uma breve descrição de como terminou a ocorrência.', true);
     const sim = $('input[name=res-int]:checked').value === 'sim';
     const n = sim ? Number($('#res-int-n').value) : 0;
-    const ints = intEstado.slice(0, n).map(x => ({ frente: x.frente, verso: x.verso, morada: x.morada.trim(), telefone: x.telefone.trim() }));
+    const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada.trim(), telefone: x.telefone.trim() }));
     for (let i = 0; i < ints.length; i++) {
       const x = ints[i];
+      if (!x.qualidade) return toast('Interveniente ' + (i + 1) + ': indique se é denunciante, testemunha ou suspeito.', true);
       if (!x.frente || !x.verso) return toast('Interveniente ' + (i + 1) + ': fotografe a frente e o verso do documento.', true);
       if (!x.morada) return toast('Interveniente ' + (i + 1) + ': indique a morada.', true);
       if (!x.telefone) return toast('Interveniente ' + (i + 1) + ': indique o contacto telefónico.', true);
@@ -980,7 +993,7 @@ async function verIntervenientes(o) {
   try {
     const r = await chamar('intervenientes', { id: o.id });
     caixa.replaceChildren(...r.intervenientes.map(x => el('div', { class: 'int-ver' },
-      el('b', null, 'Interveniente ' + x.n),
+      el('b', null, 'Interveniente ' + x.n), x.qualidade ? el('span', { class: 'qual-selo' }, x.qualidade) : null,
       el('div', { class: 'fotos', style: 'margin-top:6px' },
         x.frente ? el('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : el('span', { class: 'dica' }, 'Sem foto'),
         x.verso ? el('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : el('span', { class: 'dica' }, 'Sem foto')),
